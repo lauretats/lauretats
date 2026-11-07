@@ -25,6 +25,11 @@ To develop a registry where applicants upload one profile and employers shortlis
 **Main CRUD resources (minimum):** Applicants, Job postings, Applications  
 **Key feature beyond CRUD:** Employer shortlisting per job, and a report of applicants per job and per skill
 
+## Who can do what
+
+Applicants apply to jobs and see only their own applications. Employers post jobs and shortlist only applicants to
+their own jobs. PESO staff approve employer accounts and view every report.
+
 ---
 
 ## Requirements for every IT304 system
