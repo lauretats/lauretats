@@ -12,6 +12,18 @@ Twice a year, the Sta. Lumina employment office holds a job fair, and around 500
 | Employer | Register an account (needs PESO approval), create, edit and delete their own job postings, view applicants to their own jobs, and shortlist them with remarks |
 | PESO staff | Approve or reject employer accounts, view all postings and applications, and view every report (applicants per job and per skill) |
 
+### Demo Accounts
+
+Use the following account to sign in to the system:
+
+| Account | Email | Password | Role / Status |
+| --- | --- | --- | --- |
+| PESO Admin | `peso.admin@stalumina.gov.ph` | `password` | `peso` / Approved |
+
+**Applicant and Employer accounts:** There are no pre-seeded demo accounts for these roles. Create them through the registration page. Employer accounts start as **Pending** and must be approved by PESO staff before the employer can log in.
+
+> The admin credentials above are based on the seeded account in `database.sql`. The stored password hash was verified against `password`. Change this demo password before deploying the system publicly.
+
 ### Resources (my database tables)
 | Resource | Fields |
 | --- | --- |
