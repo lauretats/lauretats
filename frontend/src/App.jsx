@@ -1,84 +1,98 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
-
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
+import { useCallback, useEffect, useState } from 'react'
+import { api, EP, setUnauthorizedHandler } from './api.js'
+import AuthPage from './pages/AuthPage.jsx'
+import ApplicantJobs from './pages/ApplicantJobs.jsx'
+import ApplicantApplications from './pages/ApplicantApplications.jsx'
+import ApplicantProfile from './pages/ApplicantProfile.jsx'
+import EmployerJobs from './pages/EmployerJobs.jsx'
+import EmployerApplicants from './pages/EmployerApplicants.jsx'
+import EmployerCompany from './pages/EmployerCompany.jsx'
+import PesoReports from './pages/PesoReports.jsx'
+import PesoEmployers from './pages/PesoEmployers.jsx'
+import PesoOverview from './pages/PesoOverview.jsx'
 
 const isStaging = window.location.hostname.includes('-dev.')
 
+// Pages per role: [key, label, icon, component]
+const MENU = {
+  applicant: [
+    ['jobs', 'Jobs', '🔎', ApplicantJobs],
+    ['applications', 'My applications', '📨', ApplicantApplications],
+    ['profile', 'Profile', '👤', ApplicantProfile],
+  ],
+  employer: [
+    ['jobs', 'My jobs', '💼', EmployerJobs],
+    ['applicants', 'Applicants', '⭐', EmployerApplicants],
+    ['company', 'Company', '🏢', EmployerCompany],
+  ],
+  peso: [
+    ['reports', 'Reports', '📊', PesoReports],
+    ['employers', 'Employers', '✅', PesoEmployers],
+    ['overview', 'Postings', '📋', PesoOverview],
+  ],
+}
+const ROLE_LABEL = { applicant: 'Applicant', employer: 'Employer', peso: 'PESO staff' }
+
+function readHash() {
+  const [page, qs] = window.location.hash.replace(/^#\/?/, '').split('?')
+  return { page: page || '', params: Object.fromEntries(new URLSearchParams(qs || '')) }
+}
+
 export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(undefined) // undefined = checking, null = logged out
+  const [route, setRoute] = useState(readHash)
 
-  async function load() {
-    try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null))
+    api.get(EP.auth).then((r) => setUser(r.user)).catch(() => setUser(null))
+  }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
+  useEffect(() => {
+    const h = () => setRoute(readHash())
+    window.addEventListener('hashchange', h)
+    return () => window.removeEventListener('hashchange', h)
+  }, [])
+
+  const go = useCallback((page, params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    window.location.hash = `/${page}${qs ? `?${qs}` : ''}`
+  }, [])
+
+  async function logout() {
+    try { await api.post(EP.auth, { action: 'logout' }) } catch { /* session already gone */ }
+    window.location.hash = ''
+    setUser(null)
   }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
+
+  if (user === undefined) return <div className="splash">Loading…</div>
+  if (user === null) return <>{isStaging && <Staging />}<AuthPage onLogin={(u) => { window.location.hash = ''; setUser(u) }} /></>
+
+  const menu = MENU[user.role] || []
+  const active = menu.find((m) => m[0] === route.page) || menu[0]
+  const Page = active[3]
 
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
-
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
-
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
+    <div className="shell">
+      {isStaging && <Staging />}
+      <header className="topbar">
+        <div className="brand"><span className="logo">T</span> TrabahoLumina</div>
+        <nav className="nav" aria-label="Main">
+          {menu.map(([key, label, icon]) => (
+            <button key={key} className={`navbtn ${key === active[0] ? 'on' : ''}`} aria-current={key === active[0] ? 'page' : undefined} onClick={() => go(key)}>
+              <span className="ico" aria-hidden>{icon}</span><span>{label}</span>
+            </button>
           ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
+        </nav>
+        <div className="who">
+          <div className="who-text"><b>{ROLE_LABEL[user.role]}</b><span className="muted small">{user.email}</span></div>
+          <button className="ghost" onClick={logout}>Log out</button>
+        </div>
+      </header>
+      <main className="content" key={active[0]}>
+        <Page go={go} params={route.params} user={user} />
+      </main>
+    </div>
   )
 }
+
+const Staging = () => <div className="staging">STAGING: this is your dev branch, not the released version</div>
