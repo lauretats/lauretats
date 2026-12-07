@@ -22,7 +22,6 @@ Use the following account to sign in to the system:
 
 **Applicant and Employer accounts:** There are no pre-seeded demo accounts for these roles. Create them through the registration page. Employer accounts start as **Pending** and must be approved by PESO staff before the employer can log in.
 
-> The admin credentials above are based on the seeded account in `database.sql`. The stored password hash was verified against `password`. Change this demo password before deploying the system publicly.
 
 ### Resources (my database tables)
 | Resource | Fields |
