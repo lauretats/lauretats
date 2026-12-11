@@ -16,11 +16,12 @@ export const EP = {
 
 let onUnauthorized = () => {}
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
+const BASE = import.meta.env.VITE_API_URL || '';
 
 async function request(path, options = {}) {
   const isForm = options.body instanceof FormData
-  const res = await fetch(`/api/${path}`, {
-    credentials: 'same-origin',
+  const res = await fetch(`${BASE}/api/${path}`, {
+    credentials: BASE ? 'include' : 'same-origin',
     headers: isForm ? {} : { 'Content-Type': 'application/json' },
     ...options,
   })
