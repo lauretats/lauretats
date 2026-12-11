@@ -5,7 +5,11 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $allowed = ['https://lauretats.vercel.app', 'http://localhost:5173'];
+if (preg_match('#^https://lauretats[a-z0-9-]*\.vercel\.app$#', $origin)) {
+    $allowed[] = $origin;
+}
 if (in_array($origin, $allowed, true)) {
     header("Access-Control-Allow-Origin: $origin");
     header('Access-Control-Allow-Credentials: true');
